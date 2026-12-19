@@ -82,3 +82,7 @@ We also provide a [`justfile`](https://just.systems/) for Makefile'esque command
 ## See Also
 
 - [nixos.wiki: Packaging Rust projects with nix](https://nixos.wiki/wiki/Rust#Packaging_Rust_projects_with_nix)
+
+
+# Adding Images
+`magick in.bmp -type truecolor -define bmp:format=bmp3 out.bmp` and place it in images/
