@@ -15,7 +15,7 @@ pub fn draw(frame: &mut Frame, app: &mut App) {
     });
 
     let [tabs_area, body_area, /* help_area */] = Layout::vertical([
-        Constraint::Length(3),
+        Constraint::Length(1),
         Constraint::Min(0),
         //Constraint::Length(1),
     ])
@@ -24,7 +24,7 @@ pub fn draw(frame: &mut Frame, app: &mut App) {
     draw_tabs(frame, tabs_area, app.screen);
 
     match app.screen {
-        Screen::Home => views::home::draw(frame, body_area),
+        Screen::Scan => views::scan::draw(frame, body_area),
         //         Screen::Tasks => draw_tasks(frame, body_area, app),
     }
 
@@ -35,7 +35,7 @@ fn draw_tabs(frame: &mut Frame, area: Rect, current: Screen) {
     let titles = Screen::ALL.iter().map(|s| s.title());
     let selected = Screen::ALL.iter().position(|s| *s == current).unwrap_or(0);
     let tabs = Tabs::new(titles)
-        .block(Block::bordered().title(" Multiscreen Ratatui Demo "))
+        //.block(Block::bordered().title("ITSO Scanner"))
         .highlight_style(Style::new().fg(Color::Black).bg(Color::Cyan).bold())
         .select(selected);
     frame.render_widget(tabs, area);

@@ -9,11 +9,14 @@ version = "0.1.0"
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
 [dependencies]
+and = "0.0.0"
 clap = { version = "4.3.14", features = ["derive"] }
 crossterm = "0.29.0"
+embedded-graphics = "0.8.2"
 framebuffer = { version = "0.3.2", optional = true }
 mousefood = { version = "0.5.3", features = ["std"], optional = true }
 ratatui = "0.30.2"
+tinybmp = "0.7.0"
 
 [features]
 default = []

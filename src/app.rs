@@ -1,15 +1,15 @@
 use crossterm::event::{KeyCode, KeyEvent};
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Screen {
-    Home,
+    Scan,
 }
 
 impl Screen {
-    pub const ALL: [Screen; 1] = [Screen::Home];
+    pub const ALL: [Screen; 1] = [Screen::Scan];
 
     pub fn title(self) -> &'static str {
         match self {
-            Screen::Home => "Home",
+            Screen::Scan => "Scan",
         }
     }
 
@@ -26,7 +26,7 @@ pub struct App {
 impl App {
     pub fn new() -> Self {
         Self {
-            screen: Screen::Home,
+            screen: Screen::Scan,
             should_quit: false,
         }
     }

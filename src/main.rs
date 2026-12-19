@@ -2,6 +2,7 @@ mod app;
 #[cfg(feature = "fb")]
 mod fb;
 mod ui;
+mod utils;
 mod views;
 
 use std::error::Error;
@@ -77,11 +78,12 @@ fn run_terminal() -> Result<(), Box<dyn Error>> {
 #[cfg(feature = "fb")]
 fn run_framebuffer(device: &str) -> Result<(), Box<dyn Error>> {
     use fb::FbDisplay;
-    use mousefood::prelude::*;
+    use mousefood::{fonts, prelude::*};
 
     let mut display = FbDisplay::open(device)?;
     let config: EmbeddedBackendConfig<FbDisplay, Rgb888> = EmbeddedBackendConfig {
         flush_callback: Box::new(|display: &mut FbDisplay| display.present()),
+        font_regular: fonts::mono_10x20_atlas(),
         ..Default::default()
     };
     let backend = EmbeddedBackend::new(&mut display, config);

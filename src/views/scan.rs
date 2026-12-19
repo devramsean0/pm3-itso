@@ -1,13 +1,15 @@
 use ratatui::{
-    layout::{Alignment, Rect},
+    layout::{Alignment, Constraint, Layout, Rect},
     style::Stylize,
     text::Line,
-    widgets::{Block, Paragraph},
+    widgets::{Block, Clear, Paragraph},
     Frame,
 };
 
+use crate::utils;
+
 pub fn draw(frame: &mut Frame, area: Rect) {
-    let text = vec![
+    /* let text = vec![
         Line::from("Welcome!".bold()),
         Line::from(""),
         Line::from("This is a basic multi-screen Ratatui app."),
@@ -18,6 +20,11 @@ pub fn draw(frame: &mut Frame, area: Rect) {
     ];
     let paragraph = Paragraph::new(text)
         .block(Block::bordered().title("Home"))
-        .alignment(Alignment::Left);
-    frame.render_widget(paragraph, area);
+        .alignment(Alignment::Left); */
+    //frame.render_widget(paragraph, area);
+
+    let [icon, text] =
+        Layout::vertical([Constraint::Percentage(50), Constraint::Percentage(50)]).areas(area);
+
+    //frame.render_widget(Clear, icon);
 }
