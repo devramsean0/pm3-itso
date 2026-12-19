@@ -17,7 +17,7 @@ fn main() {
     let mut scope = Scope::new();
 
     scope
-        .new_struct("BitmapData")
+        .new_struct("Bitmap")
         .vis("pub")
         .field("pub height", "usize")
         .field("pub width", "usize")
@@ -37,12 +37,12 @@ fn main() {
         scope
             .new_fn(name.to_string_lossy().split(".").collect::<Vec<&str>>()[0])
             .vis("pub")
-            .ret("BitmapData")
-            .line("BitmapData {")
+            .ret("Bitmap")
+            .line("Bitmap {")
             .line(format!("height: {},", output.height))
             .line(format!("width: {},", output.width))
             .line(format!(
-                "data: include_bytes!(concat!(env!(\"OUT_DIR\"), \"{}\")).to_vec(),",
+                "data: include_bytes!(concat!(env!(\"OUT_DIR\"), \"/{}\")).to_vec(),",
                 data_output_file_name
             ))
             .line("}");
@@ -51,13 +51,13 @@ fn main() {
     write(out.join("bitmap_generated.rs"), scope.to_string()).unwrap();
 }
 
-pub struct BitmapData {
+pub struct Bitmap {
     pub data: Vec<u8>,
     pub width: usize,
     pub height: usize,
 }
 
-pub fn bmp_to_1bpp(bytes: &[u8]) -> Result<BitmapData, tinybmp::ParseError> {
+pub fn bmp_to_1bpp(bytes: &[u8]) -> Result<Bitmap, tinybmp::ParseError> {
     let bmp = Bmp::<Rgb888>::from_slice(bytes)?;
     let (width, height) = (bmp.size().width as usize, bmp.size().height as usize);
     let stride = width.div_ceil(8);
@@ -69,7 +69,7 @@ pub fn bmp_to_1bpp(bytes: &[u8]) -> Result<BitmapData, tinybmp::ParseError> {
             data[p.y as usize * stride + p.x as usize / 8] |= 0x80 >> (p.x as usize % 8);
         }
     }
-    Ok(BitmapData {
+    Ok(Bitmap {
         data,
         width,
         height,
