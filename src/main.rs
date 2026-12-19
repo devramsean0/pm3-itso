@@ -62,6 +62,7 @@ fn main() -> Result<(), Box<dyn Error>> {
 /// Development Backend: renders using embedded_graphics_simulator
 #[cfg(feature = "emu")]
 fn run_embedded() -> Result<(), Box<dyn Error>> {
+    use embedded_graphics::mono_font::MonoFont;
     use embedded_graphics_simulator::{OutputSettings, SimulatorDisplay, SimulatorEvent, Window};
     use mousefood::embedded_graphics::geometry;
     let mut simulator_window = Window::new(
@@ -73,8 +74,10 @@ fn run_embedded() -> Result<(), Box<dyn Error>> {
     );
     simulator_window.set_max_fps(30);
 
+    let cell = fonts::mono_6x10_atlas().character_size;
     // Define properties of the display which will be shown in the simulator window
-    let mut display = SimulatorDisplay::<Bgr565>::new(geometry::Size::new(128, 64));
+    let mut display =
+        SimulatorDisplay::<Bgr565>::new(geometry::Size::new(80 * cell.width, 24 * cell.height));
 
     let backend_config = EmbeddedBackendConfig {
         // Define how to display newly rendered widgets to the simulator window
@@ -84,6 +87,7 @@ fn run_embedded() -> Result<(), Box<dyn Error>> {
                 panic!("simulator window closed");
             }
         }),
+        font_regular: fonts::mono_6x10_atlas(),
         ..Default::default()
     };
     let backend: EmbeddedBackend<SimulatorDisplay<_>, _> =
@@ -118,6 +122,7 @@ fn run_app<B: Backend>(terminal: &mut Terminal<B>) -> Result<(), Box<dyn Error>>
 where
     B::Error: 'static,
 {
+    println!("Size: {}", terminal.size()?);
     let mut app = App::new();
 
     while !app.should_quit {

@@ -24,7 +24,7 @@ pub fn draw(frame: &mut Frame, area: Rect) {
     //frame.render_widget(paragraph, area);
 
     let [icon, text] =
-        Layout::vertical([Constraint::Percentage(50), Constraint::Percentage(50)]).areas(area);
+        Layout::horizontal([Constraint::Percentage(50), Constraint::Percentage(50)]).areas(area);
 
     frame.render_widget(utils::image::contactless(), icon);
     //frame.render_widget(Clear, icon);
