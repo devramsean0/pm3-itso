@@ -1,10 +1,10 @@
-use ratatui::layout::{Alignment, Constraint, Layout, Margin, Rect};
-use ratatui::style::{Color, Modifier, Style, Stylize};
-use ratatui::text::Line;
-use ratatui::widgets::{Block, Gauge, List, ListItem, Paragraph, Tabs};
+use ratatui::layout::{Constraint, Layout, Margin, Rect};
+use ratatui::style::{Color, Style};
+use ratatui::widgets::{Block, Tabs};
 use ratatui::Frame;
 
 use crate::app::{App, Screen};
+use crate::views;
 
 pub fn draw(frame: &mut Frame, app: &mut App) {
     // Inset from the physical edges so corner content doesn't get clipped by a round display's
@@ -24,7 +24,7 @@ pub fn draw(frame: &mut Frame, app: &mut App) {
     draw_tabs(frame, tabs_area, app.screen);
 
     match app.screen {
-        Screen::Home => draw_home(frame, body_area),
+        Screen::Home => views::home::draw(frame, body_area),
         //         Screen::Tasks => draw_tasks(frame, body_area, app),
     }
 
@@ -39,22 +39,6 @@ fn draw_tabs(frame: &mut Frame, area: Rect, current: Screen) {
         .highlight_style(Style::new().fg(Color::Black).bg(Color::Cyan).bold())
         .select(selected);
     frame.render_widget(tabs, area);
-}
-
-fn draw_home(frame: &mut Frame, area: Rect) {
-    let text = vec![
-        Line::from("Welcome!".bold()),
-        Line::from(""),
-        Line::from("This is a basic multi-screen Ratatui app."),
-        Line::from("It renders the same UI either to your terminal,"),
-        Line::from("or to a Linux framebuffer via mousefood."),
-        Line::from(""),
-        Line::from("Use Tab / Shift+Tab, arrow keys, or 1/2/3 to move between screens."),
-    ];
-    let paragraph = Paragraph::new(text)
-        .block(Block::bordered().title("Home"))
-        .alignment(Alignment::Left);
-    frame.render_widget(paragraph, area);
 }
 
 /* fn draw_tasks(frame: &mut Frame, area: Rect, app: &mut App) {

@@ -18,16 +18,9 @@ impl Screen {
     }
 }
 
-pub struct Task {
-    pub label: &'static str,
-    pub done: bool,
-}
-
 pub struct App {
     pub screen: Screen,
     pub should_quit: bool,
-    pub volume: u16,
-    pub notifications: bool,
 }
 
 impl App {
@@ -35,8 +28,6 @@ impl App {
         Self {
             screen: Screen::Home,
             should_quit: false,
-            volume: 70,
-            notifications: true,
         }
     }
 

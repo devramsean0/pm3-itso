@@ -2,6 +2,7 @@ mod app;
 #[cfg(feature = "fb")]
 mod fb;
 mod ui;
+mod views;
 
 use std::error::Error;
 use std::time::Duration;
