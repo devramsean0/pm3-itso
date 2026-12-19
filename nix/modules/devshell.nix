@@ -11,6 +11,9 @@
         just
         nixd # Nix language server
         bacon
+        pkgsCross.armv7l-hf-multiplatform.pkgsMusl.stdenv.cc
+        pkgsCross.armv7l-hf-multiplatform.stdenv.cc
+        patchelf
       ];
     };
   };

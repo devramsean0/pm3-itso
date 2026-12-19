@@ -10,3 +10,12 @@ version = "0.1.0"
 
 [dependencies]
 clap = { version = "4.3.14", features = ["derive"] }
+crossterm = "0.29.0"
+framebuffer = { version = "0.3.2", optional = true }
+mousefood = { version = "0.5.3", features = ["std"], optional = true }
+ratatui = "0.30.2"
+
+[features]
+default = []
+# Render to a Linux framebuffer device (e.g. /dev/fb0) via mousefood instead of the terminal.
+fb = ["dep:mousefood", "dep:framebuffer"]

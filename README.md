@@ -18,6 +18,40 @@ nix run nixpkgs#omnix -- init github:srid/pm3-itso -o ~/my-rust-project
 
 - There are two CI workflows, and one of them uses Nix which is slower (unless you configure a cache) than the other one based on rustup. Pick one or the other depending on your trade-offs.
 
+## This app
+
+A basic multi-screen [Ratatui](https://ratatui.rs) TUI with three screens (Home, Tasks,
+Settings), navigated with `Tab`/`Shift+Tab`, the arrow keys, or `1`/`2`/`3`; `q` quits.
+
+```bash
+# Dev: renders to your terminal via crossterm
+cargo run
+
+# Production: renders to a Linux framebuffer device via mousefood
+cargo run --features fb -- --framebuffer /dev/fb0
+```
+
+The `fb` feature swaps the rendering backend for
+[mousefood](https://github.com/ratatui/mousefood)'s `EmbeddedBackend`, writing pixels to
+the framebuffer device (`src/fb.rs`); keyboard input still comes from the controlling tty
+via crossterm in both modes, so it works from a bare Linux console with no X/Wayland
+session running. Writing to `/dev/fb0` typically requires membership in the `video` group
+or root.
+
+### Cross-compiling for a 32-bit ARM board (e.g. Raspberry Pi)
+
+```bash
+just build-arm        # builds with nixpkgs' cross gcc, from inside `nix develop`
+```
+
+Both produce `target/armv7-unknown-linux-gnueabihf/release/pm3-itso` with the `fb` feature
+enabled. `build-arm` links against nixpkgs' own (fairly recent) glibc build and patches the
+binary's interpreter/rpath back to the standard FHS locations with `patchelf`, since nixpkgs
+otherwise bakes in Nix store paths that won't exist on the target device; if that glibc turns
+out to be newer than what's on your board, you'll see a `GLIBC_x.xx not found` error at
+startup, at which point `cross-build-arm` is the safer bet, since its Docker images pin an
+older glibc chosen for broad compatibility.
+
 ## Development (Flakes)
 
 This repo uses [Flakes](https://nixos.asia/en/flakes) from the get-go.

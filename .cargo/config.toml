@@ -1,0 +1,21 @@
+# Cross-compiling to a 32-bit Raspberry Pi-style board.
+#
+# Prefer the musl target: `cargo build --release --target armv7-unknown-linux-musleabihf`.
+# It produces a fully static binary (musl is bundled, statically linked, by default for this
+# target) with zero dependency on whatever libc - or libc version - the device has. This is
+# the only realistic option for very old devices: current Rust's floor for the gnueabihf
+# (glibc) target is glibc 2.17 (https://blog.rust-lang.org/2022/08/01/Increasing-glibc-kernel-requirements/),
+# so anything older simply cannot link/run a modern Rust binary, no matter which toolchain
+# or sysroot builds it.
+#
+# The gnueabihf target is kept here too for devices with a modern-enough glibc where you'd
+# rather dynamically link (smaller binary, shared libc). It links against nixpkgs' own glibc,
+# which is quite recent (2.42 as of writing) - if that's newer than your device's glibc,
+# you'll see a "GLIBC_x.xx not found" error at startup.
+#
+# Both `rustup target add ...` calls happen automatically via rust-toolchain.toml in the Nix
+# devShell. Linker names match the cross gcc nixpkgs provides (see nix/modules/devshell.nix);
+# cross-compiling outside the Nix devShell needs an equivalent toolchain on PATH instead, or
+# just use `cross build --target <triple>` (see Cross.toml).
+[target.armv7-unknown-linux-musleabihf]
+linker = "armv7l-unknown-linux-musleabihf-gcc"
