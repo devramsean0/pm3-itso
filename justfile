@@ -27,3 +27,6 @@ build-arm target="armv7-unknown-linux-musleabihf":
         patchelf --set-interpreter /lib/ld-linux-armhf.so.3 --remove-rpath \
             target/{{target}}/release/pm3-itso
     fi
+
+run-emu:
+    cargo run --features emu

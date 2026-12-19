@@ -9,6 +9,7 @@ use std::error::Error;
 use std::time::Duration;
 
 use crossterm::event::{self, Event, KeyEventKind};
+use mousefood::{fonts, prelude::*};
 use ratatui::backend::Backend;
 use ratatui::Terminal;
 
@@ -47,38 +48,56 @@ fn main() -> Result<(), Box<dyn Error>> {
     {
         use clap::Parser;
         let args = Args::parse();
-        run_framebuffer(&args.framebuffer)
+        run_framebuffer(&args.framebuffer);
     }
 
-    #[cfg(not(feature = "fb"))]
+    #[cfg(feature = "emu")]
     {
-        run_terminal()
+        run_embedded();
     }
+
+    panic!("You need either fb or emu feature built in")
 }
 
-/// Development backend: renders straight to the current terminal via crossterm.
-#[cfg(not(feature = "fb"))]
-fn run_terminal() -> Result<(), Box<dyn Error>> {
-    use crossterm::execute;
-    use crossterm::terminal::{EnterAlternateScreen, LeaveAlternateScreen};
-    use ratatui::backend::CrosstermBackend;
-    use std::io::stdout;
+/// Development Backend: renders using embedded_graphics_simulator
+#[cfg(feature = "emu")]
+fn run_embedded() -> Result<(), Box<dyn Error>> {
+    use embedded_graphics_simulator::{OutputSettings, SimulatorDisplay, SimulatorEvent, Window};
+    use mousefood::embedded_graphics::geometry;
+    let mut simulator_window = Window::new(
+        "mousefood simulator",
+        &OutputSettings {
+            scale: 4,
+            ..Default::default()
+        },
+    );
+    simulator_window.set_max_fps(30);
 
-    execute!(stdout(), EnterAlternateScreen)?;
-    let mut terminal = Terminal::new(CrosstermBackend::new(stdout()))?;
-    terminal.clear()?;
+    // Define properties of the display which will be shown in the simulator window
+    let mut display = SimulatorDisplay::<Bgr565>::new(geometry::Size::new(128, 64));
 
-    let result = run_app(&mut terminal);
+    let backend_config = EmbeddedBackendConfig {
+        // Define how to display newly rendered widgets to the simulator window
+        flush_callback: Box::new(move |display| {
+            simulator_window.update(display);
+            if simulator_window.events().any(|e| e == SimulatorEvent::Quit) {
+                panic!("simulator window closed");
+            }
+        }),
+        ..Default::default()
+    };
+    let backend: EmbeddedBackend<SimulatorDisplay<_>, _> =
+        EmbeddedBackend::new(&mut display, backend_config);
 
-    execute!(stdout(), LeaveAlternateScreen)?;
-    result
+    // Start ratatui with our simulator backend
+    let mut terminal = Terminal::new(backend)?;
+    run_app(&mut terminal)
 }
 
 /// Production backend: renders onto a Linux framebuffer device via mousefood.
 #[cfg(feature = "fb")]
 fn run_framebuffer(device: &str) -> Result<(), Box<dyn Error>> {
     use fb::FbDisplay;
-    use mousefood::{fonts, prelude::*};
 
     let mut display = FbDisplay::open(device)?;
     let config: EmbeddedBackendConfig<FbDisplay, Rgb888> = EmbeddedBackendConfig {

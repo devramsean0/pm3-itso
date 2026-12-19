@@ -14,6 +14,9 @@
         pkgsCross.armv7l-hf-multiplatform.pkgsMusl.stdenv.cc
         pkgsCross.armv7l-hf-multiplatform.stdenv.cc
         patchelf
+        SDL2
+        pkg-config
+        cmake
       ];
     };
   };
