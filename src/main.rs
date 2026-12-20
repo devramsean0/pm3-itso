@@ -53,7 +53,7 @@ fn main() -> Result<(), Box<dyn Error>> {
 
     #[cfg(feature = "emu")]
     {
-        run_embedded();
+        run_embedded()?;
     }
 
     panic!("You need either fb or emu feature built in")
@@ -62,7 +62,6 @@ fn main() -> Result<(), Box<dyn Error>> {
 /// Development Backend: renders using embedded_graphics_simulator
 #[cfg(feature = "emu")]
 fn run_embedded() -> Result<(), Box<dyn Error>> {
-    use embedded_graphics::mono_font::MonoFont;
     use embedded_graphics_simulator::{OutputSettings, SimulatorDisplay, SimulatorEvent, Window};
     use mousefood::embedded_graphics::geometry;
     let mut simulator_window = Window::new(
@@ -122,7 +121,6 @@ fn run_app<B: Backend>(terminal: &mut Terminal<B>) -> Result<(), Box<dyn Error>>
 where
     B::Error: 'static,
 {
-    println!("Size: {}", terminal.size()?);
     let mut app = App::new();
 
     while !app.should_quit {

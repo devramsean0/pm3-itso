@@ -16,10 +16,9 @@ embedded-graphics-simulator = { version = "0.8.0", optional = true }
 framebuffer = { version = "0.3.2", optional = true }
 mousefood = { version = "0.5.3", features = ["std"] }
 ratatui = "0.30.2"
-tinybmp = "0.7.0"
 
 [features]
-default = []
+default = ["emu"]
 # Render to a Linux framebuffer device (e.g. /dev/fb0) via mousefood instead of the terminal.
 fb = [ "dep:framebuffer"]
 emu = ["dep:embedded-graphics-simulator"]

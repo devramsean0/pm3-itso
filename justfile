@@ -22,7 +22,7 @@ watch *ARGS:
 build-arm target="armv7-unknown-linux-musleabihf":
     #!/usr/bin/env bash
     set -euo pipefail
-    cargo build --release --target {{target}} --features fb
+    cargo build --release --target {{target}} --no-default-features --features fb
     if [[ "{{target}}" == *gnueabihf ]]; then
         patchelf --set-interpreter /lib/ld-linux-armhf.so.3 --remove-rpath \
             target/{{target}}/release/pm3-itso

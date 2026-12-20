@@ -1,31 +1,28 @@
 use ratatui::{
     layout::{Alignment, Constraint, Layout, Rect},
-    style::Stylize,
-    text::Line,
-    widgets::{Block, Clear, Paragraph},
+    widgets::Paragraph,
     Frame,
 };
 
 use crate::utils;
 
 pub fn draw(frame: &mut Frame, area: Rect) {
-    /* let text = vec![
-        Line::from("Welcome!".bold()),
-        Line::from(""),
-        Line::from("This is a basic multi-screen Ratatui app."),
-        Line::from("It renders the same UI either to your terminal,"),
-        Line::from("or to a Linux framebuffer via mousefood."),
-        Line::from(""),
-        Line::from("Use Tab / Shift+Tab, arrow keys, or 1/2/3 to move between screens."),
-    ];
-    let paragraph = Paragraph::new(text)
-        .block(Block::bordered().title("Home"))
-        .alignment(Alignment::Left); */
+    let lines = [
+        "Present an ITSO compliant card!",
+        "This will scan and then display",
+        "all the ticket info on it :D",
+    ]
+    .join("\n");
+    let paragraph = Paragraph::new(lines).alignment(Alignment::Left);
     //frame.render_widget(paragraph, area);
 
-    let [icon, text] =
+    let [icon, other] =
         Layout::horizontal([Constraint::Percentage(50), Constraint::Percentage(50)]).areas(area);
 
+    let [text, qr] =
+        Layout::vertical([Constraint::Percentage(20), Constraint::Percentage(80)]).areas(other);
+
     frame.render_widget(utils::image::contactless(), icon);
-    //frame.render_widget(Clear, icon);
+    frame.render_widget(paragraph, text);
+    frame.render_widget(utils::image::aboutqr(), qr);
 }

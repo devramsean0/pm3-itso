@@ -12,8 +12,6 @@ impl<'a> Bitmap {
 
 impl Widget for Bitmap {
     fn render(self, area: Rect, buf: &mut Buffer) {
-        eprintln!("area={area:?} bitmap={}x{}", self.width, self.height);
-
         let (pw, ph) = (area.width as usize, area.height as usize * 2);
 
         for cy in 0..area.height as usize {

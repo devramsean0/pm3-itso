@@ -1,6 +1,6 @@
 use ratatui::layout::{Constraint, Layout, Margin, Rect};
 use ratatui::style::{Color, Style};
-use ratatui::widgets::{Block, Tabs};
+use ratatui::widgets::Tabs;
 use ratatui::Frame;
 
 use crate::app::{App, Screen};
