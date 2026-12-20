@@ -11,13 +11,6 @@ static IPP_FIRST: u8 = 0xbc;
 const CRC_8: Crc<u8> = Crc::<u8>::new(&CRC_8_MAXIM_DOW);
 const CRC_32: Crc<u32> = Crc::<u32>::new(&CRC_32_JAMCRC);
 
-enum ReaderState {
-    NotInit,
-    Configured,
-    Detected,
-    Reading,
-}
-
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum MessageType {
     Reset = 0x10,
@@ -27,6 +20,11 @@ enum MessageType {
     EMVStatus = 0xd1,
     Heartbeat = 0x07,
     Buzzer = 0x22,
+    ProxCardFunction = 0xe4,
+    ProxCardFunctionReply = 0xe5,
+    LEDs = 0x20,
+    Version = 0x02,
+    VersionReply = 0x03,
     Unknown = 0x00,
 }
 
@@ -38,6 +36,8 @@ impl From<u8> for MessageType {
             0xed => MessageType::Log,
             0xd1 => MessageType::EMVStatus,
             0x07 => MessageType::Heartbeat,
+            0xe5 => MessageType::ProxCardFunctionReply,
+            0x03 => MessageType::VersionReply,
             _ => {
                 eprintln!(
                     "Message Type not expected to be received, received {}",
@@ -52,7 +52,7 @@ pub struct Reader {
     port: Box<dyn serialport::SerialPort>,
     seq: u8,
     last_heartbeat: Option<Instant>,
-    state: ReaderState,
+    leds: Leds,
     buf: Vec<u8>,
     log_file: File,
 }
@@ -62,6 +62,48 @@ struct Packet {
     reply_to: Option<u8>,
     msg_type: MessageType,
     data: Vec<u8>,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+struct Leds {
+    row1_green: bool, // 0x01
+    row2_green: bool, // 0x02
+    row3_green: bool, // 0x04
+    row4_green: bool, // 0x08
+    row3_amber: bool, // 0x10 (same physical LED as row3_green)
+    row4_red: bool,   // 0x20 (same physical LED as row4_green)
+    nfc_right: bool,  // 0x40
+    nfc_left: bool,   // 0x80
+}
+
+impl Leds {
+    pub const ALL_OFF: Leds = Leds {
+        row1_green: false,
+        row2_green: false,
+        row3_green: false,
+        row4_green: false,
+        row3_amber: false,
+        row4_red: false,
+        nfc_right: false,
+        nfc_left: false,
+    };
+
+    /// Pack into u32 bitmap
+    pub fn to_mask(self) -> u32 {
+        [
+            (self.row1_green, 0x01),
+            (self.row2_green, 0x02),
+            (self.row3_green, 0x04),
+            (self.row4_green, 0x08),
+            (self.row3_amber, 0x10),
+            (self.row4_red, 0x20),
+            (self.nfc_right, 0x40),
+            (self.nfc_left, 0x80),
+        ]
+        .into_iter()
+        .filter(|&(on, _)| on)
+        .fold(0, |mask, (_, bit)| mask | bit)
+    }
 }
 
 impl Reader {
@@ -77,7 +119,7 @@ impl Reader {
             port,
             seq: 0,
             last_heartbeat: None,
-            state: ReaderState::NotInit,
+            leds: Leds::ALL_OFF,
             buf: vec![],
             log_file: log_file,
         })
@@ -103,6 +145,34 @@ impl Reader {
             eprintln!("Expected Startup, got {:?}", resp.msg_type);
             return Ok(false);
         } else {
+            return Ok(true);
+        }
+    }
+
+    fn send_config(&mut self) -> io::Result<bool> {
+        self.send(Packet {
+            seq: None,
+            reply_to: None,
+            msg_type: MessageType::ProxCardFunction,
+            data: vec![0x00, 0x07, 0x01, 0x01],
+        })?;
+
+        let resp = self
+            .wait_for_packet(Duration::from_secs(2))
+            .expect("Not received ProxCardFunctionReply response");
+        if resp.msg_type != MessageType::ProxCardFunctionReply {
+            eprintln!("Expected ProxCardFunctionReply, got {:?}", resp.msg_type);
+            return Ok(false);
+        } else {
+            self.leds.nfc_left = true;
+            self.leds.nfc_right = true;
+
+            self.send(Packet {
+                seq: None,
+                reply_to: None,
+                msg_type: MessageType::LEDs,
+                data: self.leds.to_mask().to_be_bytes().to_vec(),
+            })?;
             return Ok(true);
         }
     }
@@ -137,11 +207,24 @@ impl Reader {
             msg_type: MessageType::Buzzer,
             data: vec![0x06, 0x00, 0x06, 0x00],
         })?;
+        self.send_config()?;
 
-        self.wait_for_packet(Duration::from_secs(10));
-
-        // Loop through waiting to recieve messages according to state machine
-        Ok(())
+        loop {
+            let trigger_heartbeat = match self.last_heartbeat {
+                Some(last) => last.elapsed() > Duration::from_secs(1),
+                None => true,
+            };
+            if trigger_heartbeat {
+                self.send(Packet {
+                    seq: None,
+                    reply_to: None,
+                    msg_type: MessageType::Version,
+                    data: vec![],
+                })?;
+                self.last_heartbeat = Some(Instant::now());
+            }
+            self.wait_for_packet(Duration::from_millis(100));
+        }
     }
 
     fn wait_for_packet(&mut self, timeout: Duration) -> Option<Packet> {
@@ -156,10 +239,7 @@ impl Reader {
                 MessageType::EMVStatus => {
                     println!("[reader] EMVStatus Recieved");
                 }
-                MessageType::Heartbeat => {
-                    println!("[reader] Heartbeat Recieved");
-                    self.last_heartbeat = Some(Instant::now());
-                }
+                MessageType::Heartbeat => {} // Ignore Heartbeat messages without returning them
                 _ => {
                     return Some(pkt);
                 }
@@ -167,7 +247,7 @@ impl Reader {
         }
     }
     fn next_packet(&mut self, timeout: Duration) -> Option<Packet> {
-        if let Some(pkt) = self.to_packet() {
+        if let Some(pkt) = self.parse_packet() {
             return Some(pkt);
         }
         let deadline = Instant::now() + timeout; // tune to your protocol
@@ -177,7 +257,7 @@ impl Reader {
                 Ok(0) => {}
                 Ok(n) => {
                     self.buf.extend_from_slice(&tmp[..n]);
-                    if let Some(pkt) = self.to_packet() {
+                    if let Some(pkt) = self.parse_packet() {
                         return Some(pkt);
                     }
                 }
@@ -191,7 +271,7 @@ impl Reader {
         return None;
     }
 
-    fn to_packet(&mut self) -> Option<Packet> {
+    fn parse_packet(&mut self) -> Option<Packet> {
         loop {
             // Resync on the 0xBC start byte.
             match self.buf.iter().position(|&b| b == 0xBC) {
