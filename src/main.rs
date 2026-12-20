@@ -1,4 +1,5 @@
 mod app;
+mod cvend;
 #[cfg(feature = "fb")]
 mod fb;
 mod ui;
@@ -45,6 +46,7 @@ impl Drop for RawModeGuard {
 async fn main() -> Result<(), Box<dyn Error>> {
     RawModeGuard::new()?;
 
+    cvend::Reader::new()?.recv()?;
     #[cfg(feature = "fb")]
     {
         use clap::Parser;
@@ -115,7 +117,7 @@ fn run_framebuffer(device: &str) -> Result<(), Box<dyn Error>> {
     let backend = EmbeddedBackend::new(&mut display, config);
     let mut terminal = Terminal::new(backend)?;
 
-    run_app(&mut terminal, rd)
+    run_app(&mut terminal)
 }
 
 /// The event loop shared by both backends: draw the current screen, service the card reader,

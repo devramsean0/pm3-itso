@@ -1,0 +1,235 @@
+use std::{
+    fs::{File, OpenOptions},
+    io::{self, ErrorKind, Write},
+    time::{Duration, Instant},
+};
+
+use crc::{Crc, CRC_32_JAMCRC, CRC_8_MAXIM_DOW};
+static DEVICE: &'static str = "/dev/ttymxc3";
+static IPP_FIRST: u8 = 0xbc;
+
+const CRC_8: Crc<u8> = Crc::<u8>::new(&CRC_8_MAXIM_DOW);
+const CRC_32: Crc<u32> = Crc::<u32>::new(&CRC_32_JAMCRC);
+
+enum ReaderState {
+    NotInit,
+    Configured,
+    Detected,
+    Reading,
+}
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum MessageType {
+    Reset = 0x10,
+    ResetReply = 0x11,
+    Startup = 0x0f,
+    Log = 0xed,
+    EMVStatus = 0xd1,
+    Heartbeat = 0x07,
+    Buzzer = 0x22,
+    Unknown = 0x00,
+}
+
+impl From<u8> for MessageType {
+    fn from(msg_type: u8) -> Self {
+        match msg_type {
+            0x0f => MessageType::Startup,
+            0x11 => MessageType::ResetReply,
+            0xed => MessageType::Log,
+            0xd1 => MessageType::EMVStatus,
+            0x07 => MessageType::Heartbeat,
+            _ => {
+                eprintln!(
+                    "Message Type not expected to be received, received {}",
+                    msg_type
+                );
+                MessageType::Unknown
+            }
+        }
+    }
+}
+pub struct Reader {
+    port: Box<dyn serialport::SerialPort>,
+    seq: u8,
+    last_heartbeat: Option<Instant>,
+    state: ReaderState,
+    buf: Vec<u8>,
+    log_file: File,
+}
+
+struct Packet {
+    seq: Option<u8>,
+    reply_to: Option<u8>,
+    msg_type: MessageType,
+    data: Vec<u8>,
+}
+
+impl Reader {
+    pub fn new() -> std::io::Result<Self> {
+        let port = serialport::new(DEVICE, 115_200)
+            .timeout(Duration::from_millis(100))
+            .open()?;
+        let log_file = OpenOptions::new()
+            .append(true)
+            .create(true)
+            .open("/tmp/cvend.log")?;
+        Ok(Self {
+            port,
+            seq: 0,
+            last_heartbeat: None,
+            state: ReaderState::NotInit,
+            buf: vec![],
+            log_file: log_file,
+        })
+    }
+
+    fn send_reset(&mut self) -> io::Result<bool> {
+        self.send(Packet {
+            seq: None,
+            reply_to: None,
+            msg_type: MessageType::Reset,
+            data: vec![0x02],
+        })?;
+        let resp = self
+            .wait_for_packet(Duration::from_secs(2))
+            .expect("Not received Reset response");
+        if resp.msg_type != MessageType::ResetReply {
+            eprintln!("Expected ResetReply, got {:?}", resp.msg_type);
+        }
+        let resp = self
+            .wait_for_packet(Duration::from_secs(90))
+            .expect("Not received Startup response");
+        if resp.msg_type != MessageType::Startup {
+            eprintln!("Expected Startup, got {:?}", resp.msg_type);
+            return Ok(false);
+        } else {
+            return Ok(true);
+        }
+    }
+
+    fn send(&mut self, pkt: Packet) -> io::Result<()> {
+        self.seq = if self.seq == 255 { 1 } else { self.seq + 1 };
+
+        let len = u16::try_from(pkt.data.len()).expect("payload too large for u16");
+        let mut out = vec![
+            IPP_FIRST,
+            self.seq,
+            pkt.reply_to.unwrap_or_else(|| 0),
+            pkt.msg_type as u8,
+        ];
+        out.extend_from_slice(&len.to_be_bytes());
+        out.push(CRC_8.checksum(&out));
+        out.extend_from_slice(&pkt.data);
+        if pkt.msg_type as u8 >= 0x80 {
+            out.extend_from_slice(&CRC_32.checksum(&pkt.data).to_le_bytes());
+        }
+
+        write!(self.log_file, "S: {:?}\n", out)?;
+        self.port.write_all(&out)?;
+        self.port.flush()
+    }
+
+    pub fn recv(&mut self) -> io::Result<()> {
+        self.send_reset()?;
+        self.send(Packet {
+            seq: None,
+            reply_to: None,
+            msg_type: MessageType::Buzzer,
+            data: vec![0x06, 0x00, 0x06, 0x00],
+        })?;
+
+        self.wait_for_packet(Duration::from_secs(10));
+
+        // Loop through waiting to recieve messages according to state machine
+        Ok(())
+    }
+
+    fn wait_for_packet(&mut self, timeout: Duration) -> Option<Packet> {
+        loop {
+            let pkt = self.next_packet(timeout)?;
+            match pkt.msg_type {
+                MessageType::Log => {
+                    let level = pkt.data.first().copied().unwrap_or(0);
+                    let text = String::from_utf8_lossy(pkt.data.get(1..).unwrap_or(&[]));
+                    println!("[reader log L{level}] {}", text.trim_end_matches('\0'));
+                }
+                MessageType::EMVStatus => {
+                    println!("[reader] EMVStatus Recieved");
+                }
+                MessageType::Heartbeat => {
+                    println!("[reader] Heartbeat Recieved");
+                    self.last_heartbeat = Some(Instant::now());
+                }
+                _ => {
+                    return Some(pkt);
+                }
+            }
+        }
+    }
+    fn next_packet(&mut self, timeout: Duration) -> Option<Packet> {
+        if let Some(pkt) = self.to_packet() {
+            return Some(pkt);
+        }
+        let deadline = Instant::now() + timeout; // tune to your protocol
+        let mut tmp = [0u8; 1048];
+        while Instant::now() < deadline {
+            match self.port.read(&mut tmp) {
+                Ok(0) => {}
+                Ok(n) => {
+                    self.buf.extend_from_slice(&tmp[..n]);
+                    if let Some(pkt) = self.to_packet() {
+                        return Some(pkt);
+                    }
+                }
+                Err(e) if e.kind() == ErrorKind::TimedOut => {}
+                Err(e) => {
+                    eprintln!("serial read error: {e}");
+                    return None;
+                }
+            }
+        }
+        return None;
+    }
+
+    fn to_packet(&mut self) -> Option<Packet> {
+        loop {
+            // Resync on the 0xBC start byte.
+            match self.buf.iter().position(|&b| b == 0xBC) {
+                Some(n) => {
+                    self.buf.drain(..n);
+                }
+                None => {
+                    self.buf.clear();
+                    return None;
+                }
+            }
+            // Header: need 7 bytes, and slice patterns keep indexing panic-free.
+            let &[_, seq, reply_to, msg_type, len_hi, len_lo, hdr_crc, ..] = self.buf.as_slice()
+            else {
+                return None; // wait for more data
+            };
+            if CRC_8.checksum(&self.buf[..6]) != hdr_crc {
+                self.buf.drain(..1); // false start byte: slip one and retry
+                return None;
+            }
+            let len = usize::from(u16::from_be_bytes([len_hi, len_lo]));
+            let crc_len = if msg_type >= 0x80 { 4 } else { 0 };
+            let total = 7 + len + crc_len;
+            if self.buf.len() < total {
+                return None; // wait for the rest
+            }
+            let data = self.buf[7..7 + len].to_vec();
+            if crc_len == 4 && self.buf[7 + len..total] != CRC_32.checksum(&data).to_le_bytes() {
+                eprintln!("!! msgCRC mismatch (type 0x{msg_type:02x})");
+            }
+            write!(self.log_file, "R: {:?}\n", &self.buf[..total]).ok();
+            self.buf.drain(..total);
+            return Some(Packet {
+                seq: Some(seq),
+                reply_to: Some(reply_to),
+                msg_type: msg_type.into(),
+                data,
+            });
+        }
+    }
+}
