@@ -46,7 +46,7 @@ impl Drop for RawModeGuard {
 async fn main() -> Result<(), Box<dyn Error>> {
     RawModeGuard::new()?;
 
-    cvend::Reader::new()?.recv()?;
+    cvend::Cvend::new()?.recv()?;
     #[cfg(feature = "fb")]
     {
         use clap::Parser;

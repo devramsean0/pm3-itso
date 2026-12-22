@@ -1,15 +1,26 @@
 use std::{
+    collections::VecDeque,
     fs::{File, OpenOptions},
     io::{self, ErrorKind, Write},
     time::{Duration, Instant},
 };
 
 use crc::{Crc, CRC_32_JAMCRC, CRC_8_MAXIM_DOW};
+
 static DEVICE: &'static str = "/dev/ttymxc3";
 static IPP_FIRST: u8 = 0xbc;
 
 const CRC_8: Crc<u8> = Crc::<u8>::new(&CRC_8_MAXIM_DOW);
 const CRC_32: Crc<u32> = Crc::<u32>::new(&CRC_32_JAMCRC);
+
+enum CardReadState {
+    Initial,
+    Detected,
+    ApplicationFound,
+    ApplicationSelected,
+    FilesFound,
+    Rejected,
+}
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum MessageType {
@@ -25,6 +36,10 @@ enum MessageType {
     LEDs = 0x20,
     Version = 0x02,
     VersionReply = 0x03,
+    DesfireRead = 0xb9,
+    DesfireCardRemoved = 0xbb,
+    DesfireCommand = 0xbc,
+    DesfireCommandReply = 0xbd,
     Unknown = 0x00,
 }
 
@@ -38,6 +53,9 @@ impl From<u8> for MessageType {
             0x07 => MessageType::Heartbeat,
             0xe5 => MessageType::ProxCardFunctionReply,
             0x03 => MessageType::VersionReply,
+            0xb9 => MessageType::DesfireRead,
+            0xbb => MessageType::DesfireCardRemoved,
+            0xbd => MessageType::DesfireCommandReply,
             _ => {
                 eprintln!(
                     "Message Type not expected to be received, received {}",
@@ -48,7 +66,7 @@ impl From<u8> for MessageType {
         }
     }
 }
-pub struct Reader {
+pub struct Cvend {
     port: Box<dyn serialport::SerialPort>,
     seq: u8,
     last_heartbeat: Option<Instant>,
@@ -62,6 +80,30 @@ struct Packet {
     reply_to: Option<u8>,
     msg_type: MessageType,
     data: Vec<u8>,
+}
+
+struct Card {
+    state: CardReadState,
+    aids: Vec<[u8; 3]>,
+    fids: VecDeque<u8>,
+    files: Vec<NFCFile>,
+    active_file: u8,
+}
+
+struct NFCFile {
+    id: u8,
+    data: Vec<u8>,
+}
+impl Card {
+    fn new() -> Self {
+        Self {
+            state: CardReadState::Initial,
+            aids: vec![],
+            fids: VecDeque::new(),
+            files: vec![],
+            active_file: 0,
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -89,7 +131,7 @@ impl Leds {
     };
 
     /// Pack into u32 bitmap
-    pub fn to_mask(self) -> u32 {
+    fn to_mask(self) -> u32 {
         [
             (self.row1_green, 0x01),
             (self.row2_green, 0x02),
@@ -106,7 +148,7 @@ impl Leds {
     }
 }
 
-impl Reader {
+impl Cvend {
     pub fn new() -> std::io::Result<Self> {
         let port = serialport::new(DEVICE, 115_200)
             .timeout(Duration::from_millis(100))
@@ -167,14 +209,18 @@ impl Reader {
             self.leds.nfc_left = true;
             self.leds.nfc_right = true;
 
-            self.send(Packet {
-                seq: None,
-                reply_to: None,
-                msg_type: MessageType::LEDs,
-                data: self.leds.to_mask().to_be_bytes().to_vec(),
-            })?;
+            self.update_leds()?;
             return Ok(true);
         }
+    }
+
+    pub fn update_leds(&mut self) -> io::Result<()> {
+        self.send(Packet {
+            seq: None,
+            reply_to: None,
+            msg_type: MessageType::LEDs,
+            data: self.leds.to_mask().to_be_bytes().to_vec(),
+        })
     }
 
     fn send(&mut self, pkt: Packet) -> io::Result<()> {
@@ -209,6 +255,8 @@ impl Reader {
         })?;
         self.send_config()?;
 
+        let mut card = Card::new();
+
         loop {
             let trigger_heartbeat = match self.last_heartbeat {
                 Some(last) => last.elapsed() > Duration::from_secs(1),
@@ -223,7 +271,190 @@ impl Reader {
                 })?;
                 self.last_heartbeat = Some(Instant::now());
             }
-            self.wait_for_packet(Duration::from_millis(100));
+            let pkt = self.wait_for_packet(Duration::from_millis(100));
+            if pkt.is_some() {
+                let pkt = pkt.unwrap();
+                match pkt.msg_type {
+                    MessageType::DesfireRead => {
+                        println!("DesfireRead: {:?}", pkt.data);
+                        card.state = CardReadState::Detected;
+                        self.send(Packet {
+                            seq: None,
+                            reply_to: None,
+                            msg_type: MessageType::DesfireCommand,
+                            data: vec![0x6A],
+                        })?;
+                        // We should send a message to UI
+                    }
+                    MessageType::DesfireCardRemoved => {
+                        card.state = CardReadState::Rejected;
+                        // We should send a message to UI
+                    }
+                    MessageType::DesfireCommandReply => {
+                        let (status, body) = match pkt.data.as_slice() {
+                            [_, status, body @ ..] => (*status, body),
+                            _ => {
+                                card.state = CardReadState::Rejected;
+                                eprintln!("short DESFire reply");
+                                continue;
+                            } // Replace this with some error handling (ask to present again)
+                        };
+                        match card.state {
+                            CardReadState::Detected => {
+                                match status {
+                                    0x00 | 0xaf => {
+                                        card.aids.extend(
+                                            body.chunks_exact(3).map(|c| [c[0], c[1], c[2]]),
+                                        );
+                                        if status == 0x00 {
+                                            // Send next state
+                                            println!("AIDs: {:?}", card.aids);
+                                            match card
+                                                .aids
+                                                .iter()
+                                                .find(|aid| **aid == [160 as u8, 2 as u8, 22 as u8])
+                                            {
+                                                Some(aid) => {
+                                                    println!("ITSO AID Found");
+                                                    card.state = CardReadState::ApplicationFound;
+                                                    self.send(Packet {
+                                                        seq: None,
+                                                        reply_to: None,
+                                                        msg_type: MessageType::DesfireCommand,
+                                                        data: vec![0x5a, aid[0], aid[1], aid[2]],
+                                                    })?;
+                                                }
+                                                None => {
+                                                    card.state = CardReadState::Rejected;
+                                                    eprintln!("ITSO AID not found");
+                                                    continue;
+                                                }
+                                            }
+                                        } else {
+                                            self.send(Packet {
+                                                seq: None,
+                                                reply_to: None,
+                                                msg_type: MessageType::DesfireCommand,
+                                                data: vec![0xaf],
+                                            })?;
+                                        }
+                                    }
+                                    _ => {
+                                        card.state = CardReadState::Rejected;
+                                        eprintln!("short DESFire reply");
+                                        continue;
+                                    }
+                                }
+                                //println!("DesireCommandReply {:02?}", pkt.data);
+                            }
+                            CardReadState::ApplicationFound => match status {
+                                0x00 => {
+                                    card.state = CardReadState::ApplicationSelected;
+                                    println!("Application Selected!");
+                                    self.send(Packet {
+                                        seq: None,
+                                        reply_to: None,
+                                        msg_type: MessageType::DesfireCommand,
+                                        data: vec![0x6f],
+                                    })?;
+                                }
+                                _ => {
+                                    card.state = CardReadState::Rejected;
+                                    eprintln!("Error selecting application {:02x?}", status);
+                                    continue;
+                                }
+                            },
+                            CardReadState::ApplicationSelected => match status {
+                                0x00 => {
+                                    println!("Files: {:?}", body);
+                                    card.fids = body.to_vec().into();
+                                    card.state = CardReadState::FilesFound;
+
+                                    let fid = card.fids.pop_front();
+                                    match fid {
+                                        Some(id) => {
+                                            println!("Reading file: {}", id);
+                                            card.active_file = id;
+                                            self.send(Packet {
+                                                seq: None,
+                                                reply_to: None,
+                                                msg_type: MessageType::DesfireCommand,
+                                                data: vec![
+                                                    0xbd, id, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+                                                ],
+                                            })?;
+                                        }
+                                        None => {
+                                            card.state = CardReadState::Rejected;
+                                            eprintln!("Failed to pop FID");
+                                            continue;
+                                        }
+                                    }
+                                }
+                                _ => {
+                                    card.state = CardReadState::Rejected;
+                                    eprintln!("Error selecting application {:02x?}", status);
+                                    continue;
+                                }
+                            },
+                            CardReadState::FilesFound => match status {
+                                0x00 | 0xaf => {
+                                    if let Some(file) = card
+                                        .files
+                                        .iter_mut()
+                                        .find(|file| file.id == card.active_file)
+                                    {
+                                        file.data.extend_from_slice(body);
+                                    } else {
+                                        card.files.push(NFCFile {
+                                            id: card.active_file,
+                                            data: body.to_vec(),
+                                        });
+                                    }
+
+                                    if status == 0xaf {
+                                        self.send(Packet {
+                                            seq: None,
+                                            reply_to: None,
+                                            msg_type: MessageType::DesfireCommand,
+                                            data: vec![0xaf],
+                                        })?;
+                                    } else {
+                                        let fid = card.fids.pop_front();
+                                        match fid {
+                                            Some(id) => {
+                                                println!("Reading file: {}", id);
+                                                card.active_file = id;
+                                                self.send(Packet {
+                                                    seq: None,
+                                                    reply_to: None,
+                                                    msg_type: MessageType::DesfireCommand,
+                                                    data: vec![
+                                                        0xbd, id, 0x00, 0x00, 0x00, 0x00, 0x00,
+                                                        0x00,
+                                                    ],
+                                                })?;
+                                            }
+                                            None => {
+                                                card.state = CardReadState::Rejected;
+                                                eprintln!("Failed to pop FID");
+                                                continue;
+                                            }
+                                        }
+                                    }
+                                }
+                                _ => {
+                                    card.state = CardReadState::Rejected;
+                                    eprintln!("Error reading file {:02x?}", status);
+                                    continue;
+                                }
+                            },
+                            _ => {}
+                        }
+                    }
+                    _ => {}
+                }
+            }
         }
     }
 
@@ -236,10 +467,10 @@ impl Reader {
                     let text = String::from_utf8_lossy(pkt.data.get(1..).unwrap_or(&[]));
                     println!("[reader log L{level}] {}", text.trim_end_matches('\0'));
                 }
-                MessageType::EMVStatus => {
-                    println!("[reader] EMVStatus Recieved");
-                }
-                MessageType::Heartbeat => {} // Ignore Heartbeat messages without returning them
+                // Ignore these messages without returning them
+                MessageType::EMVStatus => {}
+                MessageType::Heartbeat => {}
+
                 _ => {
                     return Some(pkt);
                 }
