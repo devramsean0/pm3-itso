@@ -6,6 +6,9 @@ use std::{
 };
 
 use crc::{Crc, CRC_32_JAMCRC, CRC_8_MAXIM_DOW};
+use tokio::sync::mpsc::Sender;
+
+use crate::message::{ITCMessageType, Message, MessageData};
 
 static DEVICE: &'static str = "/dev/ttymxc3";
 static IPP_FIRST: u8 = 0xbc;
@@ -13,6 +16,7 @@ static IPP_FIRST: u8 = 0xbc;
 const CRC_8: Crc<u8> = Crc::<u8>::new(&CRC_8_MAXIM_DOW);
 const CRC_32: Crc<u32> = Crc::<u32>::new(&CRC_32_JAMCRC);
 
+#[derive(Debug)]
 enum CardReadState {
     Initial,
     Detected,
@@ -73,6 +77,7 @@ pub struct Cvend {
     leds: Leds,
     buf: Vec<u8>,
     log_file: File,
+    tx: Sender<Message>,
 }
 
 struct Packet {
@@ -82,27 +87,54 @@ struct Packet {
     data: Vec<u8>,
 }
 
-struct Card {
+#[derive(Debug)]
+pub struct Card {
     state: CardReadState,
     aids: Vec<[u8; 3]>,
     fids: VecDeque<u8>,
     files: Vec<NFCFile>,
     active_file: u8,
+    tx: Sender<Message>,
 }
 
+#[derive(Debug)]
 struct NFCFile {
     id: u8,
     data: Vec<u8>,
 }
 impl Card {
-    fn new() -> Self {
+    fn new(tx: &Sender<Message>) -> Self {
         Self {
             state: CardReadState::Initial,
             aids: vec![],
             fids: VecDeque::new(),
             files: vec![],
             active_file: 0,
+            tx: tx.clone(),
         }
+    }
+
+    async fn detected(&mut self) {
+        self.state = CardReadState::Detected;
+        self.tx
+            .send(Message {
+                msg_type: ITCMessageType::CardDetected,
+                data: MessageData::None,
+            })
+            .await
+            .expect("failed to send over ITC");
+    }
+
+    async fn reject(&mut self, msg: &str) {
+        self.state = CardReadState::Rejected;
+        self.tx
+            .send(Message {
+                msg_type: ITCMessageType::Error,
+                data: MessageData::Text(String::from(msg)),
+            })
+            .await
+            .expect("failed to send over ITC");
+        // Send message to UI
     }
 }
 
@@ -149,7 +181,7 @@ impl Leds {
 }
 
 impl Cvend {
-    pub fn new() -> std::io::Result<Self> {
+    pub fn new(tx: Sender<Message>) -> std::io::Result<Self> {
         let port = serialport::new(DEVICE, 115_200)
             .timeout(Duration::from_millis(100))
             .open()?;
@@ -164,6 +196,7 @@ impl Cvend {
             leds: Leds::ALL_OFF,
             buf: vec![],
             log_file: log_file,
+            tx,
         })
     }
 
@@ -245,7 +278,7 @@ impl Cvend {
         self.port.flush()
     }
 
-    pub fn recv(&mut self) -> io::Result<()> {
+    pub async fn recv(&mut self) -> io::Result<()> {
         self.send_reset()?;
         self.send(Packet {
             seq: None,
@@ -255,7 +288,7 @@ impl Cvend {
         })?;
         self.send_config()?;
 
-        let mut card = Card::new();
+        let mut card = Card::new(&self.tx);
 
         loop {
             let trigger_heartbeat = match self.last_heartbeat {
@@ -277,7 +310,7 @@ impl Cvend {
                 match pkt.msg_type {
                     MessageType::DesfireRead => {
                         println!("DesfireRead: {:?}", pkt.data);
-                        card.state = CardReadState::Detected;
+                        card.detected().await;
                         self.send(Packet {
                             seq: None,
                             reply_to: None,
@@ -287,17 +320,17 @@ impl Cvend {
                         // We should send a message to UI
                     }
                     MessageType::DesfireCardRemoved => {
-                        card.state = CardReadState::Rejected;
+                        card.reject("Card removed from reader").await;
                         // We should send a message to UI
                     }
                     MessageType::DesfireCommandReply => {
                         let (status, body) = match pkt.data.as_slice() {
                             [_, status, body @ ..] => (*status, body),
                             _ => {
-                                card.state = CardReadState::Rejected;
+                                card.reject("card replied with short data").await;
                                 eprintln!("short DESFire reply");
                                 continue;
-                            } // Replace this with some error handling (ask to present again)
+                            }
                         };
                         match card.state {
                             CardReadState::Detected => {
@@ -325,7 +358,7 @@ impl Cvend {
                                                     })?;
                                                 }
                                                 None => {
-                                                    card.state = CardReadState::Rejected;
+                                                    card.reject("ITSO Application not found").await;
                                                     eprintln!("ITSO AID not found");
                                                     continue;
                                                 }
@@ -340,8 +373,8 @@ impl Cvend {
                                         }
                                     }
                                     _ => {
-                                        card.state = CardReadState::Rejected;
-                                        eprintln!("short DESFire reply");
+                                        card.reject("Error listing applications").await;
+                                        eprintln!("Error listing applications {:02x?}", status);
                                         continue;
                                     }
                                 }
@@ -359,7 +392,7 @@ impl Cvend {
                                     })?;
                                 }
                                 _ => {
-                                    card.state = CardReadState::Rejected;
+                                    card.reject("Error selecting ITSO application").await;
                                     eprintln!("Error selecting application {:02x?}", status);
                                     continue;
                                 }
@@ -385,15 +418,15 @@ impl Cvend {
                                             })?;
                                         }
                                         None => {
-                                            card.state = CardReadState::Rejected;
+                                            card.reject("Failed to read the files").await;
                                             eprintln!("Failed to pop FID");
                                             continue;
                                         }
                                     }
                                 }
                                 _ => {
-                                    card.state = CardReadState::Rejected;
-                                    eprintln!("Error selecting application {:02x?}", status);
+                                    card.reject("Failed to read the files").await;
+                                    eprintln!("Failed to list FIDs {:02x?}", status);
                                     continue;
                                 }
                             },
@@ -436,15 +469,24 @@ impl Cvend {
                                                 })?;
                                             }
                                             None => {
-                                                card.state = CardReadState::Rejected;
-                                                eprintln!("Failed to pop FID");
+                                                let completed_card = std::mem::replace(
+                                                    &mut card,
+                                                    Card::new(&self.tx),
+                                                );
+                                                self.tx
+                                                    .send(Message {
+                                                        msg_type: ITCMessageType::CardResult,
+                                                        data: MessageData::Card(completed_card),
+                                                    })
+                                                    .await
+                                                    .expect("Failed to send over ITC");
                                                 continue;
                                             }
                                         }
                                     }
                                 }
                                 _ => {
-                                    card.state = CardReadState::Rejected;
+                                    card.reject("Failed to read file data").await;
                                     eprintln!("Error reading file {:02x?}", status);
                                     continue;
                                 }

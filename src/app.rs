@@ -1,7 +1,10 @@
 use crossterm::event::{KeyCode, KeyEvent};
+
+use crate::cvend::Card;
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Screen {
     Scan,
+    Error,
 }
 
 impl Screen {
@@ -10,6 +13,7 @@ impl Screen {
     pub fn title(self) -> &'static str {
         match self {
             Screen::Scan => "Scan",
+            Screen::Error => "Error",
         }
     }
 
@@ -21,6 +25,8 @@ impl Screen {
 pub struct App {
     pub screen: Screen,
     pub should_quit: bool,
+    pub card_data: Option<Card>,
+    pub err_msg: Option<String>,
 }
 
 impl App {
@@ -28,6 +34,8 @@ impl App {
         Self {
             screen: Screen::Scan,
             should_quit: false,
+            card_data: None,
+            err_msg: None,
         }
     }
 
@@ -42,6 +50,10 @@ impl App {
             }
             _ => {}
         }
+    }
+
+    pub fn set_screen(&mut self, screen: Screen) {
+        self.screen = screen;
     }
 
     fn next_screen(&mut self) {

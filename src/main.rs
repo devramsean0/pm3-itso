@@ -2,6 +2,7 @@ mod app;
 mod cvend;
 #[cfg(feature = "fb")]
 mod fb;
+mod message;
 mod ui;
 mod utils;
 mod views;
@@ -15,7 +16,6 @@ use ratatui::backend::Backend;
 use ratatui::Terminal;
 
 use app::App;
-
 #[cfg(feature = "fb")]
 #[derive(clap::Parser, Debug)]
 #[clap(author = "Sean Outram", version, about)]
@@ -46,28 +46,45 @@ impl Drop for RawModeGuard {
 async fn main() -> Result<(), Box<dyn Error>> {
     RawModeGuard::new()?;
 
-    cvend::Cvend::new()?.recv()?;
+    let (cvend_tx, mut cvend_rx) = tokio::sync::mpsc::channel::<message::Message>(16);
+    let cvend_task = tokio::spawn(async move {
+        let mut cvend = match cvend::Cvend::new(cvend_tx) {
+            Ok(cvend) => cvend,
+            Err(_) => return,
+        };
+
+        loop {
+            if cvend.recv().await.is_err() {
+                return;
+            }
+        }
+    });
+
     #[cfg(feature = "fb")]
-    {
+    let app_result = {
         use clap::Parser;
         let args = Args::parse();
-        run_framebuffer(&args.framebuffer)?;
-    }
+        run_framebuffer(&args.framebuffer, &mut cvend_rx)
+    };
 
     #[cfg(all(feature = "emu", not(feature = "fb")))]
-    {
-        run_embedded()?;
-    }
+    let app_result = run_embedded(&mut cvend_rx);
 
     #[cfg(not(any(feature = "fb", feature = "emu")))]
     compile_error!("You need either fb or emu feature built in");
+
+    drop(cvend_rx);
+    cvend_task.abort();
+    app_result?;
 
     Ok(())
 }
 
 /// Development Backend: renders using embedded_graphics_simulator
 #[cfg(feature = "emu")]
-fn run_embedded() -> Result<(), Box<dyn Error>> {
+fn run_embedded(
+    cvend_rx: &mut tokio::sync::mpsc::Receiver<message::Message>,
+) -> Result<(), Box<dyn Error>> {
     use embedded_graphics_simulator::{OutputSettings, SimulatorDisplay, SimulatorEvent, Window};
     use mousefood::embedded_graphics::geometry;
     let mut simulator_window = Window::new(
@@ -100,12 +117,15 @@ fn run_embedded() -> Result<(), Box<dyn Error>> {
 
     // Start ratatui with our simulator backend
     let mut terminal = Terminal::new(backend)?;
-    run_app(&mut terminal)
+    run_app(&mut terminal, cvend_rx)
 }
 
 /// Production backend: renders onto a Linux framebuffer device via mousefood.
 #[cfg(feature = "fb")]
-fn run_framebuffer(device: &str) -> Result<(), Box<dyn Error>> {
+fn run_framebuffer(
+    device: &str,
+    cvend_rx: &mut tokio::sync::mpsc::Receiver<message::Message>,
+) -> Result<(), Box<dyn Error>> {
     use fb::FbDisplay;
 
     let mut display = FbDisplay::open(device)?;
@@ -117,19 +137,41 @@ fn run_framebuffer(device: &str) -> Result<(), Box<dyn Error>> {
     let backend = EmbeddedBackend::new(&mut display, config);
     let mut terminal = Terminal::new(backend)?;
 
-    run_app(&mut terminal)
+    run_app(&mut terminal, cvend_rx)
 }
 
 /// The event loop shared by both backends: draw the current screen, service the card reader,
 /// then handle the next key press. Ratatui's `Frame` is backend-agnostic, so `ui::draw` doesn't
 /// need to know whether it's painting a real terminal or a framebuffer.
-fn run_app<B: Backend>(terminal: &mut Terminal<B>) -> Result<(), Box<dyn Error>>
+fn run_app<B: Backend>(
+    terminal: &mut Terminal<B>,
+    cvend_rx: &mut tokio::sync::mpsc::Receiver<message::Message>,
+) -> Result<(), Box<dyn Error>>
 where
     B::Error: 'static,
 {
     let mut app = App::new();
     while !app.should_quit {
         terminal.draw(|frame| ui::draw(frame, &mut app))?;
+
+        while let Ok(message) = cvend_rx.try_recv() {
+            println!("ITC: {:?}, {:?}", message.msg_type, message.data);
+            match message.msg_type {
+                message::ITCMessageType::CardResult => {
+                    if let message::MessageData::Card(card) = message.data {
+                        app.card_data = Some(card);
+                        app.set_screen(app::Screen::Scan);
+                    }
+                }
+                message::ITCMessageType::Error => {
+                    if let message::MessageData::Text(string) = message.data {
+                        app.err_msg = Some(string);
+                        app.set_screen(app::Screen::Error);
+                    }
+                }
+                _ => {}
+            }
+        }
 
         if event::poll(Duration::from_millis(50))? {
             if let Event::Key(key) = event::read()? {

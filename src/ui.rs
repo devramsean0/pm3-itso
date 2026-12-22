@@ -25,6 +25,7 @@ pub fn draw(frame: &mut Frame, app: &mut App) {
 
     match app.screen {
         Screen::Scan => views::scan::draw(frame, body_area),
+        Screen::Error => views::error::draw(frame, body_area, app),
         //         Screen::Tasks => draw_tasks(frame, body_area, app),
     }
 
