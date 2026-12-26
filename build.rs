@@ -51,16 +51,6 @@ fn process_images() {
     write(out.join("bitmap_generated.rs"), scope.to_string()).unwrap();
 }
 
-/// Generates `itso_values.rs` from `./itso-values`. Each file becomes one constant named after
-/// the file (`event_types.txt` -> `EVENT_TYPES`), chosen by extension:
-///
-/// * `.schema` - field schema rows `name type bits [bitmap_bit]`. Without a `key:` line it
-///   becomes `&[FieldDef]`; with `key: u8, u8` it becomes `&[(u8, u8, &[FieldDef])]`, one entry
-///   per `[22, 1]` section (section keys are written as Rust literals, e.g. `[2, None]`).
-/// * `.pairs` - `code name` per line, becomes `&[(u8, &str)]`.
-/// * anything else - a code list, one name per line (line number = code), becomes `&[&str]`.
-///
-/// In `.schema` and `.pairs` files, blank lines and lines starting with `#` are ignored.
 fn process_itso_values() {
     let dir = Path::new("./itso-values");
     println!("cargo:rerun-if-changed={}", dir.display());

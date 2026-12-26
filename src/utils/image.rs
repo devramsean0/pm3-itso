@@ -18,8 +18,8 @@ impl Widget for Bitmap {
             for cx in 0..area.width as usize {
                 // nearest-neighbour sample from the source bitmap
                 let sx = cx * self.width / pw;
-                let top = self.px(sx, (cy * 2) * self.height / ph);
-                let bot = self.px(sx, (cy * 2 + 1) * self.height / ph);
+                let top = self.px(sx, self.height - 1 - (cy * 2) * self.height / ph);
+                let bot = self.px(sx, self.height - 1 - (cy * 2 + 1) * self.height / ph);
 
                 let ch = match (top, bot) {
                     (false, false) => ' ',
