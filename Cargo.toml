@@ -31,3 +31,10 @@ emu = ["dep:embedded-graphics-simulator"]
 codegen = "0.3.0"
 embedded-graphics = "0.8.2"
 tinybmp = "0.7.0"
+
+[profile.release]
+strip = true
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"

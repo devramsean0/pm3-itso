@@ -162,8 +162,13 @@ where
                 message::ITCMessageType::CardResult => {
                     if let message::MessageData::Card(card) = message.data {
                         let decoded_card = itso::decode_card(&card.files);
-                        app.card_data = decoded_card;
-                        //app.set_screen(app::Screen::Scan);
+                        if decoded_card.is_some() {
+                            app.card_data = decoded_card;
+                            app.set_screen(app::Screen::Output);
+                        } else {
+                            app.err_msg = Some(String::from("Error parsing ITSO data from card"));
+                            app.set_screen(app::Screen::Error);
+                        }
                     }
                 }
                 message::ITCMessageType::Error => {

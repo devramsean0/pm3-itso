@@ -26,6 +26,7 @@ pub fn draw(frame: &mut Frame, app: &mut App) {
     match app.screen {
         Screen::Scan => views::scan::draw(frame, body_area),
         Screen::Error => views::error::draw(frame, body_area, app),
+        Screen::Output => views::output::draw(frame, body_area, app),
         //         Screen::Tasks => draw_tasks(frame, body_area, app),
     }
 
@@ -37,6 +38,7 @@ fn draw_tabs(frame: &mut Frame, area: Rect, current: Screen) {
     let selected = Screen::ALL.iter().position(|s| *s == current).unwrap_or(0);
     let tabs = Tabs::new(titles)
         //.block(Block::bordered().title("ITSO Scanner"))
+        .style(Style::new().fg(Color::White).bg(Color::Black))
         .highlight_style(Style::new().fg(Color::Black).bg(Color::Cyan).bold())
         .select(selected);
     frame.render_widget(tabs, area);

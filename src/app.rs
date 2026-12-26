@@ -5,15 +5,17 @@ use crate::itso::Card;
 pub enum Screen {
     Scan,
     Error,
+    Output,
 }
 
 impl Screen {
-    pub const ALL: [Screen; 1] = [Screen::Scan];
+    pub const ALL: [Screen; 2] = [Screen::Scan, Screen::Output];
 
     pub fn title(self) -> &'static str {
         match self {
             Screen::Scan => "Scan",
             Screen::Error => "Error",
+            Screen::Output => "Output",
         }
     }
 

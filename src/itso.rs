@@ -1,6 +1,4 @@
 // Exclude helper methods from build warnings
-#![allow(dead_code)]
-
 use crate::cvend::NFCFile;
 use std::collections::BTreeMap;
 
