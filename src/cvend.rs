@@ -92,15 +92,15 @@ pub struct Card {
     state: CardReadState,
     aids: Vec<[u8; 3]>,
     fids: VecDeque<u8>,
-    files: Vec<NFCFile>,
+    pub files: Vec<NFCFile>,
     active_file: u8,
     tx: Sender<Message>,
 }
 
 #[derive(Debug)]
-struct NFCFile {
-    id: u8,
-    data: Vec<u8>,
+pub struct NFCFile {
+    pub id: u8,
+    pub data: Vec<u8>,
 }
 impl Card {
     fn new(tx: &Sender<Message>) -> Self {

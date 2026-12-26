@@ -1,0 +1,70 @@
+# Value Group Extension bodies by [VGXRef].
+# field                                 type                   bits  [bitmap bit]
+key: u16
+
+[1]
+CapStrategyCode                        int                    16
+Cap1Rule                               list:cap_rules          4
+LastFarePaid1TransactionType           list:event_types        4
+UncappedAccumulator1                   int                    16
+DayCapAccumulator1                     int                    16
+MultidayCapAccumulator1                int                    16
+Cap1DayCount                           int                    16
+Cap2Rule                               list:cap_rules          4
+LastFarePaid2TransactionType           list:event_types        4
+UncappedAccumulator2                   int                    16
+DayCapAccumulator2                     int                    16
+MultidayCapAccumulator2                int                    16
+Cap2DayCount                           int                    16
+Cap3Rule                               list:cap_rules          4
+LastFarePaid3TransactionType           list:event_types        4
+UncappedAccumulator3                   int                    16
+DayCapAccumulator3                     int                    16
+MultidayCapAccumulator3                int                    16
+Cap3DayCount                           int                    16
+Cap4Rule                               list:cap_rules          4
+LastFarePaid4TransactionType           list:event_types        4
+UncappedAccumulator4                   int                    16
+DayCapAccumulator4                     int                    16
+MultidayCapAccumulator4                int                    16
+Cap4DayCount                           int                    16
+Location                               loc1                    0
+
+[2]
+CapStrategyCode                        int                    16
+Cap1Rule                               list:cap_rules          4
+LastFarePaid1                          int                    16
+LastFarePaid1TransactionType           list:event_types        4
+UncappedAccumulator1                   int                    16
+DayCapAccumulator1                     int                    16
+MultidayCapAccumulator1                int                    16
+Cap1DayCount                           int                    16
+Cap2Rule                               list:cap_rules          4
+LastFarePaid2                          int                    16
+LastFarePaid2TransactionType           list:event_types        4
+UncappedAccumulator2                   int                    16
+DayCapAccumulator2                     int                    16
+MultidayCapAccumulator2                int                    16
+Cap2DayCount                           int                    16
+Cap3Rule                               list:cap_rules          4
+LastFarePaid3                          int                    16
+LastFarePaid3TransactionType           list:event_types        4
+UncappedAccumulator3                   int                    16
+DayCapAccumulator3                     int                    16
+MultidayCapAccumulator3                int                    16
+Cap3DayCount                           int                    16
+Cap4Rule                               list:cap_rules          4
+LastFarePaid4                          int                    16
+LastFarePaid4TransactionType           list:event_types        4
+UncappedAccumulator4                   int                    16
+DayCapAccumulator4                     int                    16
+MultidayCapAccumulator4                int                    16
+Cap4DayCount                           int                    16
+Location1                              loc1                    0
+LastCapDateTime1                       dts                    24
+Location2                              loc1                    0
+LastCapDateTime2                       dts                    24
+Location3                              loc1                    0
+LastCapDateTime3                       dts                    24
+Location4                              loc1                    0
+LastCapDateTime4                       dts                    24

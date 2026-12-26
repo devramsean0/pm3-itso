@@ -1,0 +1,8 @@
+unknown
+first
+standard
+small
+large
+business
+economy
+club

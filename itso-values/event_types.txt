@@ -1,0 +1,16 @@
+not-specified
+sale
+validation-outward
+undo-without-refund
+str-load
+str-autoload
+validation-return
+str-debit
+exchange
+redeem-loyalty
+undo-with-refund
+check-in
+check-out
+activate-stored-ticket
+multi-leg-journey
+cta-payment-received

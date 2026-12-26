@@ -1,0 +1,16 @@
+no-entitlement
+warrant
+limited-free-ride
+proportional-fare
+flat-fare-discount
+flat-fare
+charge-to-account
+subscription
+frequent-traveller
+senator
+premium
+gold-status
+silver-status
+capped-fare
+free-travel
+half-fare

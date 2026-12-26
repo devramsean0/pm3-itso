@@ -2,12 +2,14 @@ mod app;
 mod cvend;
 #[cfg(feature = "fb")]
 mod fb;
+mod itso;
 mod message;
 mod ui;
 mod utils;
 mod views;
 
 use std::error::Error;
+use std::ops::Deref;
 use std::time::Duration;
 
 use crossterm::event::{self, Event, KeyEventKind};
@@ -159,8 +161,9 @@ where
             match message.msg_type {
                 message::ITCMessageType::CardResult => {
                     if let message::MessageData::Card(card) = message.data {
-                        app.card_data = Some(card);
-                        app.set_screen(app::Screen::Scan);
+                        let decoded_card = itso::decode_card(&card.files);
+                        app.card_data = decoded_card;
+                        //app.set_screen(app::Screen::Scan);
                     }
                 }
                 message::ITCMessageType::Error => {

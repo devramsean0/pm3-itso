@@ -17,6 +17,7 @@ embedded-graphics-simulator = { version = "0.8.0", optional = true }
 framebuffer = { version = "0.3.2", optional = true }
 mousefood = { version = "0.5.3", features = ["std"] }
 ratatui = "0.30.2"
+serde = { version = "1.0.230", features = ["derive"] }
 serialport = { version =  "4.10.1", default-features = false }
 tokio = { version = "1.54.2", features = ["rt", "macros", "rt-multi-thread", "sync"] }
 

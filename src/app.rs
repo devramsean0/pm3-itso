@@ -1,6 +1,6 @@
 use crossterm::event::{KeyCode, KeyEvent};
 
-use crate::cvend::Card;
+use crate::itso::Card;
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Screen {
     Scan,

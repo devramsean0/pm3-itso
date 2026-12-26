@@ -1321,6 +1321,7 @@ dependencies = [
  "framebuffer",
  "mousefood",
  "ratatui",
+ "serde",
  "serialport",
  "tinybmp",
  "tokio",

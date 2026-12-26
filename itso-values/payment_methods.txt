@@ -1,0 +1,16 @@
+unspecified
+cash
+cheque
+credit/debit card
+IEP
+CTA
+direct-debit-offline
+invoicing
+stored-travel-rights
+loyalty-redemption
+token
+membership-benefit
+auto-renew
+warrant
+voucher
+(invalid)

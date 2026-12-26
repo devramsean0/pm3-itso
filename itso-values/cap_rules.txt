@@ -1,0 +1,4 @@
+no capping
+day capping only
+accumulate for n days
+accumulate for m days

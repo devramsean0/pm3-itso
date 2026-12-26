@@ -1,0 +1,7 @@
+# Fields common to every Value Record.
+# field                                 type                   bits  [bitmap bit]
+TransactionType                        list:event_types        4
+TS#                                    int                    12
+DateTimeStamp                          dts                    24
+ISAMIDModifier                         isamid                 32
+ActionSequenceNumber                   int                     8

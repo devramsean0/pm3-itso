@@ -1,0 +1,365 @@
+# IPE bodies by [TYP, IPE format revision].
+# field                                 type                   bits  [bitmap bit]
+key: u8, u8
+
+[2, 1]
+RemoveDate                             int                     8
+ProductRetailer                        int                    16
+TYP2Flags                              int                     8
+Threshold                              int                    16
+TopUpAmount                            int                    16
+MaxValue2                              int                    16
+MaximumNegativeAmount                  int                    16
+DepositAmount                          int                    16
+StartDateAutoTopUp                     date                   14
+RFU                                    rfu                    14
+DepositMethodOfPayment                 list:payment_methods    4
+DepositCurrencyCode                    int                     4
+DepositVATSalesTax                     int                    12
+
+[14, 1]
+RemoveDate                             int                     8
+CPICC                                  int                    16
+IDFlags                                int                     8
+RoundingFlagsEnable                    int                     1
+RFU                                    rfu                     1
+PassbackTime_min                       int                     6
+HolderID                               int                    32
+RoundingFlag                           int                     1
+RoundingValueFlag                      int                     1
+EntitlementExpiryDate                  date                   14
+RFU                                    rfu                     4
+DepositCurrencyCode                    int                     4
+DepositMethodOfPayment                 list:payment_methods    4
+DepositVATSalesTax                     int                    12
+DepositAmount                          int                    16
+EntitlementCode                        list:entitlements       8
+ConcessionaryClass                     list:profiles           8
+SecondaryHolderID                      int                    32  1
+HalfDayOfWeek                          int                    16  2
+ValidAtOrFrom                          loc1                    0  2
+ValidTo                                loc1                    0  3
+
+[14, 2]
+RemoveDate                             int                     8
+CPICC                                  int                    16
+IDFlags                                int                     8
+RoundingFlagsEnable                    int                     1
+RFU                                    rfu                     1
+PassbackTime_min                       int                     6
+HolderID                               int                    32
+RoundingFlag                           int                     1
+RoundingValueFlag                      int                     1
+EntitlementStartDate                   date                   14
+EntitlementExpiryDate                  date                   14
+RFU                                    rfu                     6
+DepositCurrencyCode                    int                     4
+DepositMethodOfPayment                 list:payment_methods    4
+DepositVATSalesTax                     int                    12
+DepositAmount                          int                    16
+EntitlementCode                        list:entitlements       8
+ConcessionaryClass                     list:profiles           8
+SecondaryHolderID                      int                    32  1
+HalfDayOfWeek                          int                    16  2
+ValidAtOrFrom                          loc1                    0  2
+ValidTo                                loc1                    0  3
+
+[16, 1]
+RemoveDate                             int                     8
+CPICC                                  int                    16
+IDFlags                                int                     8
+RoundingFlagsEnable                    int                     1
+RFU                                    rfu                     1
+PassbackTime_min                       int                     6
+DateOfBirth                            int                    32
+Language                               int                     8
+HolderID                               int                    32
+RoundingFlag                           int                     1
+RoundingValueFlag                      int                     1
+EntitlementExpiryDate                  date                   14
+DepositMethodOfPayment                 list:payment_methods    4
+DepositVATSalesTax                     int                    12
+ShellDepositMethodOfPayment            list:payment_methods    4
+ShellDepositVATSalesTax                int                    12
+DepositCurrencyCode                    int                     4
+ShellDepositCurrencyCode               int                     4
+DepositAmount                          int                    16
+ShellDeposit                           int                    16
+EntitlementCode                        list:entitlements       8
+ConcessionaryClass                     list:profiles           8
+SecondaryHolderID                      int                    32  1
+ForenameLength                         int                     8  2
+Forename                               asciil                  0  2
+SurnameLength                          int                     8  2
+Surname                                asciil                  0  2
+HalfDayOfWeek                          int                    16  3
+ValidAtOrFrom                          loc1                    0  3
+ValidTo                                loc1                    0  4
+
+[16, 2]
+RemoveDate                             int                     8
+CPICC                                  int                    16
+IDFlags                                int                     8
+RoundingFlagsEnable                    int                     1
+RFU                                    rfu                     1
+PassbackTime_min                       int                     6
+DateOfBirth                            int                    32
+Language                               int                     8
+HolderID                               int                    32
+RoundingFlag                           int                     1
+RoundingValueFlag                      int                     1
+EntitlementStartDate                   date                   14
+EntitlementExpiryDate                  date                   14
+RFU                                    rfu                     2
+DepositMethodOfPayment                 list:payment_methods    4
+DepositVATSalesTax                     int                    12
+ShellDepositMethodOfPayment            list:payment_methods    4
+ShellDepositVATSalesTax                int                    12
+DepositCurrencyCode                    int                     4
+ShellDepositCurrencyCode               int                     4
+DepositAmount                          int                    16
+ShellDeposit                           int                    16
+EntitlementCode                        list:entitlements       8
+ConcessionaryClass                     list:profiles           8
+SecondaryHolderID                      int                    32  1
+ForenameLength                         int                     8  2
+Forename                               asciil                  0  2
+SurnameLength                          int                     8  2
+Surname                                asciil                  0  2
+HalfDayOfWeek                          int                    16  3
+ValidAtOrFrom                          loc1                    0  3
+ValidTo                                loc1                    0  4
+
+[22, 1]
+RemoveDate                             int                     8
+ProductRetailer                        int                    16
+TYP22Flags                             int                    16
+RFU                                    rfu                     2
+PassbackTime_min                       int                     6
+IssueDate                              date                   14
+ExpiryTime                             time                   11
+RFU                                    rfu                     1
+AutoRenewQuantity1                     int                     6
+Class                                  list:travel_classes     3
+ValidityCode                           int                     5
+ValidityStartDTS                       dts                    24
+PromotionCode                          int                     8
+ValidOnDayCode                         int                     8
+PartySizeAdult                         int                     8
+PartySizeChild                         int                     8
+PartySizeConcession                    int                     8
+RFU                                    rfu                     4
+AmountPaidCurrencyCode                 int                     4
+AmountPaid                             int                    16
+AmountPaidMethodOfPayment              list:payment_methods    4
+AmountPaidVATSalesTax                  int                    12
+CPICC                                  int                    16  4
+ValidAtOrFrom                          loc1                    0  1
+ValidTo                                loc1                    0  2
+PassDuration_days                      int                     8  3
+
+[22, 2]
+RemoveDate                             int                     8
+ProductRetailer                        int                    16
+TYP22Flags                             int                    16
+RFU                                    rfu                     2
+PassbackTime_min                       int                     6
+IssueDate                              date                   14
+ExpiryTime                             time                   11
+RFU                                    rfu                     1
+AutoRenewQuantity1                     int                     6
+Class                                  list:travel_classes     3
+ValidityCode                           int                     5
+ValidityStartDTS                       dts                    24
+PromotionCode                          int                     8
+ValidOnDayCode                         int                     8
+PartySizeAdult                         int                     8
+PartySizeChild                         int                     8
+PartySizeConcession                    int                     8
+RFU                                    rfu                     4
+AmountPaidCurrencyCode                 int                     4
+AmountPaid                             int                    32
+AmountPaidMethodOfPayment              list:payment_methods    4
+AmountPaidVATSalesTax                  int                    12
+CPICC                                  int                    16  4
+PassDuration_days                      int                     8  3
+RouteCode                              bytes                  40  1
+ValidAtOrFrom                          loc1                    0  1
+ValidTo                                loc1                    0  1
+
+[22, 3]
+RemoveDate                             int                     8
+ProductRetailer                        int                    16
+TYP22Flags                             int                    16
+RFU                                    rfu                     2
+PassbackTime_min                       int                     6
+IssueDate                              date                   14
+ExpiryTime                             time                   11
+RFU                                    rfu                     1
+AutoRenewQuantity1                     int                     6
+Class                                  list:travel_classes     3
+ValidityCode                           int                     5
+RFU                                    rfu                     2
+ValidityStartDate                      date                   14
+RFU                                    rfu                     5
+ValidityStartTime                      time                   11
+PromotionCode                          int                     8
+ValidOnDayCode                         int                     8
+PartySizeAdult                         int                     8
+PartySizeChild                         int                     8
+PartySizeConcession                    int                     8
+RFU                                    rfu                     4
+AmountPaidCurrencyCode                 int                     4
+AmountPaid                             int                    32
+AmountPaidMethodOfPayment              list:payment_methods    4
+AmountPaidVATSalesTax                  int                    12
+CPICC                                  int                    16  4
+PassDurationCode                       int                     4  3
+PassDuration                           int                    12  3
+ExpiryDateSPDuration                   int                    16  3
+RouteCode                              bytes                  40  1
+ValidAtOrFrom                          loc1                    0  1
+ValidTo                                loc1                    0  1
+
+[23, 1]
+RemoveDate                             int                     8
+ProductRetailer                        int                    16
+TYP23Flags                             int                     8
+RFU                                    rfu                     2
+PassbackTime_min                       int                     6
+RFU                                    rfu                     2
+IssueDate                              date                   14
+ValidityCode                           int                     5
+ExpiryTime                             time                   11
+RFU                                    rfu                     5
+Class                                  list:travel_classes     3
+PartySizeAdult                         int                     8
+PartySizeChild                         int                     8
+PartySizeConcession                    int                     8
+RFU                                    rfu                     4
+AmountPaidCurrencyCode                 int                     4
+AmountPaid                             int                    16
+AmountPaidMethodOfPayment              list:payment_methods    4
+AmountPaidVATSalesTax                  int                    12
+PhotocardNumber                        int                    32
+PromotionCode                          int                     8
+CPICC                                  int                    16
+RFU                                    rfu                     4  3
+TYP23Mode                              int                     4  3
+MaxTransfers                           int                     8  3
+TimeLimit_30s                          int                     8  3
+ValueOfRideJourney                     int                    16  3
+RFU                                    rfu                     4  3
+ValueOfRideJourneyCurrencyCode         int                     4  3
+Origin1                                loc1                    0  2
+Destination1                           loc1                    0  1
+
+[23, 2]
+RemoveDate                             int                     8
+ProductRetailer                        int                    16
+TYP23Flags                             int                     8
+RFU                                    rfu                     2
+PassbackTime_min                       int                     6
+RFU                                    rfu                     2
+IssueDate                              date                   14
+ValidityCode                           int                     5
+ExpiryTime                             time                   11
+RFU                                    rfu                     5
+Class                                  list:travel_classes     3
+PartySizeAdult                         int                     8
+PartySizeChild                         int                     8
+PartySizeConcession                    int                     8
+RFU                                    rfu                     4
+AmountPaidCurrencyCode                 int                     4
+AmountPaid                             int                    32
+AmountPaidMethodOfPayment              list:payment_methods    4
+AmountPaidVATSalesTax                  int                    12
+PhotocardNumber                        int                    32
+PromotionCode                          int                     8
+CPICC                                  int                    16
+RFU                                    rfu                     4  3
+TYP23Mode                              int                     4  3
+MaxTransfers                           int                     8  3
+TimeLimit_30s                          int                     8  3
+ValueOfRideJourney                     int                    16  3
+RFU                                    rfu                     4  3
+ValueOfRideJourneyCurrencyCode         int                     4  3
+RouteCode                              bytes                  40  1
+Origin1                                loc1                    0  1
+Destination1                           loc1                    0  1
+
+[23, 3]
+RemoveDate                             int                     8
+ProductRetailer                        int                    16
+TYP23Flags                             int                     8
+RFU                                    rfu                     2
+PassbackTime_min                       int                     6
+RFU                                    rfu                     2
+IssueDate                              date                   14
+ValidityStartDTS                       dts                    24
+ValidityCode                           int                     5
+ExpiryTime                             time                   11
+RFU                                    rfu                     5
+Class                                  list:travel_classes     3
+PartySizeAdult                         int                     8
+PartySizeChild                         int                     8
+PartySizeConcession                    int                     8
+RFU                                    rfu                     4
+AmountPaidCurrencyCode                 int                     4
+AmountPaid                             int                    32
+AmountPaidMethodOfPayment              list:payment_methods    4
+AmountPaidVATSalesTax                  int                    12
+PhotocardNumber                        int                    32
+PromotionCode                          int                     8
+CPICC                                  int                    16
+AutoRenewQuantity                      int                     8
+RFU                                    rfu                     4  3
+TYP23Mode                              int                     4  3
+MaxTransfers                           int                     8  3
+TimeLimit_30s                          int                     8  3
+ValueOfRideJourney                     int                    32  3
+RFU                                    rfu                     4  3
+ValueOfRideJourneyCurrencyCode         int                     4  3
+RouteCode                              bytes                  40  1
+Origin1                                loc1                    0  1
+Destination1                           loc1                    0  1
+
+[24, 2]
+RemoveDate                             int                     8
+ProductRetailer                        int                    16
+TYP24Flags                             int                    12
+ProductTypeEncoding                    int                     4
+TicketNumber                           int                    32
+NumberOfAssociatedIPEs                 int                     2
+NumberOfDiscounts                      int                     2
+NumberOfSupplements                    int                     2
+NumberOfTransferTypes                  int                     2
+NumberOfInterchanges                   int                     3
+NumberOfRestrictionTimeBands           int                     3
+NumberOfVehicleSpecificRestrictions    int                     3
+NumberOfRoutingPoints                  int                     3
+Class                                  list:travel_classes     3
+AutoRenewTimeAfterExpiry_days          int                     6
+NumberOfJourneysSold                   int                     9
+OutPortionPeriodOfValidity_days        int                     9
+RtnPortionPeriodOfValidity_days        int                     9
+OperatorSpecificity                    int                    16
+FaresTypeOfTicket                      bytes                  24
+PartySizeAdult                         int                     8
+PartySizeChild                         int                     8
+PartySizeConcession                    int                     8
+IdDocumentReference                    int                    32
+Origin                                 loc1                    0
+Destination                            loc1                    0
+AlternativeOrigin                      loc1                    0
+AlternativeDestination                 loc1                    0
+Route                                  bytes                  40
+OutPortionValidFrom                    dts                    24
+RtnPortionValidFrom                    dts                    24
+RestrictionCode                        bytes                  16
+DaysTravelPermitted                    int                     8
+DaysRestrictionApplies                 int                     8
+AmountPaidCurrencyCode                 int                     4
+AmountPaidMethodOfPayment              list:payment_methods    4
+AmountPaid                             int                    32
+VendorLoc                              loc1                    0

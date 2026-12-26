@@ -1,0 +1,29 @@
+# Value Record bodies by [TYP, IPE format revision or None for any]. First match wins.
+# field                                 type                   bits  [bitmap bit]
+key: u8, Option<u8>
+
+[23, Some(3)]
+CountRemainingRidesJourneys            int                     8
+CountTransfers                         int                     8
+TYP23ValueFlags                        int                     8
+RFU                                    rfu                     2
+ExpiryDateSRJ                          date                   14
+
+[2, None]
+Value                                  signed                 16
+ValueCurrencyCode                      int                     4
+CountJourneyLegs                       int                     4
+CumulativeFare                         int                    13
+TYP2ValueFlags                         int                     3
+
+[22, None]
+NumberRemainingPasses                  int                     6
+TYP22ValueFlags                        int                     6
+ExpiryDateSP                           date                   14
+ExpiryDateCurrent                      date                   14
+
+[23, None]
+CountRemainingRidesJourneys            int                     8
+CountTransfers                         int                     8
+TYP23ValueFlags                        int                     8
+RFU                                    rfu                    16

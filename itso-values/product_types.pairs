@@ -1,0 +1,17 @@
+# TYP  name
+0    Private application
+2    Stored Travel Rights (pay-as-you-go value)
+3    Loyalty (on card)
+4    Charge-to-Account mode 1
+5    Charge-to-Account mode 2
+14   Entitlement
+16   ITSO ID & entitlement (e.g. concessionary pass)
+17   Loyalty (central)
+22   Pre-defined ticket, area based (season/period pass)
+23   Pre-defined specific journey ticket / carnet
+24   Specific journey ticket incl. reservations (rail)
+25   Travel related voucher
+26   Open system tolling
+27   Period (space saving)
+28   Carnet (space saving)
+29   Multi-journey (space saving)
